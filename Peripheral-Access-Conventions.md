@@ -52,3 +52,43 @@ csr_register,audio_rx_ctl,0xf001600c,1,rw
        .rw(False, HW_AUDIO_RX_CTL_RESET_MASK, HW_AUDIO_RX_CTL_RESET_OFFSET)
        .rw(True, HW_AUDIO_RX_CTL_ENABLE_MASK, HW_AUDIO_RX_CTL_ENABLE_OFFSET);
 ```
+
+<img src="https://raw.githubusercontent.com/wiki/betrusted-io/xous-core/images/reg_simple2.png" alt="Simple Register Example" width="500"/>
+```xml
+        <peripheral>
+            <name>UART</name>
+            <baseAddress>0xF0004000</baseAddress>
+            <groupName>UART</groupName>
+            <registers>
+                <register>
+                    <name>RXTX</name>
+                    <addressOffset>0x0000</addressOffset>
+                    <resetValue>0x00</resetValue>
+                    <size>32</size>
+                    <access>read-write</access>
+                    <fields>
+                        <field>
+                            <name>rxtx</name>
+                            <msb>7</msb>
+                            <bitRange>[7:0]</bitRange>
+                            <lsb>0</lsb>
+                        </field>
+                    </fields>
+                </register>
+             </registers>
+         </peripheral>
+```
+```csv
+csr_base,uart,0xf0004000,,
+csr_register,uart_rxtx,0xf0004000,1,rw
+```
+```rust
+    let uart_base = (HW_UART_BASE as *mut u32) as *mut Volatile<u32>;
+
+    let rx_char: u8 = (*uart_base.add(HW_UART_RXTX)).r() as u8;
+
+    (*uart_base.add(HW_UART_RXTX)).ow(tx_char, HW_UART_RXTX_MASK, HW_UART_RXTX_OFFSET);
+
+    (*uart_base.add(HW_UART_RXTX))
+       .rw(tx_char, HW_UART_RXTX_MASK, HW_UART_RXTX_OFFSET)
+```
