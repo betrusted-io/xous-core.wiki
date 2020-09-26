@@ -1,7 +1,9 @@
 # Worked Exmaples
 
+## A modestly simple register example
 <img src="https://raw.githubusercontent.com/wiki/betrusted-io/xous-core/images/reg_simple.png" alt="Simple Register Example" width="500"/>
 
+`soc.svd` gives us bit fields, but not memory regions or interrupts:
 ```xml
         <peripheral>
             <name>AUDIO</name>
@@ -35,12 +37,15 @@
             </registers>
          </peripheral>
 ```
+`csr.csv` gives us only names of whole registers and bases, but also gives us memory regions and interrupts:
 ```csv
 csr_base,audio,0xf0016000,,
 csr_register,audio_rx_ctl,0xf001600c,1,rw
 constant,audio_interrupt,6,,
 memory_region,audio,0xe0000000,4,io
 ```
+
+proposed Rust-syntax accessors to be generated from a combination of the above two files:
 ```rust
     // set up the base pointers
     let audio_base = (HW_AUDIO_BASE as *mut u32) as *mut Volatile<u32>;
@@ -48,6 +53,7 @@ memory_region,audio,0xe0000000,4,io
 
     // read RX_CTL
     let rx_ctl_value = (*audio_base.add(HW_AUDIO_RX_CTL)).r();
+    let enable: bool = ((*audio_base.add(HW_AUDIO_RX_CTL)).r() & HW_AUDIO_RX_CTL_ENABLE_MASK) != 0;
 
     // these three proposals all do the same thing: it overwrites the *entire* register with RESET as 0, and the rest as 0 (effectively clears all other bits)
     (*audio_base.add(HW_AUDIO_RX_CTL)).ow(HW_AUDIO_RX_CTL_RESET);
@@ -66,8 +72,11 @@ memory_region,audio,0xe0000000,4,io
     // write and read to the audio memory window
     (*audio_mem).write( audio_sample );
     let mic_data: u16 = (*audio_mem).read() as u16;
+ 
+     // not addressed: interrupts??
 ```
 
+## A really simple register example
 <img src="https://raw.githubusercontent.com/wiki/betrusted-io/xous-core/images/reg_simple2.png" alt="Simple Register Example" width="500"/>
 
 ```xml
@@ -101,6 +110,7 @@ csr_register,uart_rxtx,0xf0004000,1,rw
 ```
 
 ```rust
+    // example of the simplest type of register accessor
     let uart_base = (HW_UART_BASE as *mut u32) as *mut Volatile<u32>;
 
     let rx_char: u8 = (*uart_base.add(HW_UART_RXTX)).r() as u8;
@@ -111,7 +121,7 @@ csr_register,uart_rxtx,0xf0004000,1,rw
        .rw(tx_char, HW_UART_RXTX_MASK, HW_UART_RXTX_OFFSET)
 ```
 
-
+## A difficult, compound register example
 <img src="https://raw.githubusercontent.com/wiki/betrusted-io/xous-core/images/reg_compound.png" alt="Simple Register Example" width="500"/>
 
 ```xml
@@ -193,16 +203,30 @@ csr_register,uart_rxtx,0xf0004000,1,rw
 ```csv
 csr_base,audio,0xf0016000,,
 csr_register,audio_rx_stat,0xf0016010,1,ro
+constant,audio_interrupt,6,,
 memory_region,audio,0xe0000000,4,io
 ```
 
 ```rust
-    let uart_base = (HW_UART_BASE as *mut u32) as *mut Volatile<u32>;
+    // set up the base pointers
+    let audio_base = (HW_AUDIO_BASE as *mut u32) as *mut Volatile<u32>;
+    let audio_mem = (HW_AUDIO_MEM as *mut u32) as *mut Volatile<u32>;
 
-    let rx_char: u8 = (*uart_base.add(HW_UART_RXTX)).r() as u8;
+    // read RX_CTL
+    let rx_stat = (*audio_base.add(HW_AUDIO_RX_STAT)).r();
+    let overflow: bool = ((*audio_base.add(HW_AUDIO_RX_STAT)).r() & HW_AUDIO_RX_STAT_OVERFLOW_MASK) != 0;
 
-    (*uart_base.add(HW_UART_RXTX)).ow(tx_char, HW_UART_RXTX_MASK, HW_UART_RXTX_OFFSET);
+    // this overwrites the *entire* register with just WRCOUNT, and everything else as 0
+    (*audio_base.add(HW_AUDIO_RX_STAT)).ow(value, HW_AUDIO_RX_STAT_WRCOUNT_MASK, HW_AUDIO_RX_STAT_WRCOUNT_OFFSET);
 
-    (*uart_base.add(HW_UART_RXTX))
-       .rw(tx_char, HW_UART_RXTX_MASK, HW_UART_RXTX_OFFSET)
+    // 
+    (*audio_base.add(HW_AUDIO_RX_STAT))
+       .rw(value1, HW_AUDIO_RX_STAT_WRCOUNT_MASK, HW_AUDIO_RX_STAT_WRCOUNT_OFFSET)
+       .rw(value2, HW_AUDIO_RX_STAT_RDCOUNT_MASK, HW_AUDIO_RX_STAT_RDCOUNT_OFFSET);
+
+    // write and read to the audio memory window
+    (*audio_mem).write( audio_sample );
+    let mic_data: u16 = (*audio_mem).read() as u16;
+ 
+     // not addressed: interrupts??
 ```
