@@ -47,27 +47,33 @@ memory_region,audio,0xe0000000,4,io
 
 proposed Rust-syntax accessors to be generated from a combination of the above two files:
 ```rust
+    // this goes in betrusted_pac.rs
+    const HW_AUDIO_BASE: u32 = 0xf001_6000;
+    const HW_AUDIO_MEM: u32 = 0xe000_0000;
+    const HW_AUDIO_RX_CTL: u32 = 0xc;
+    const HW_AUDIO_RX_CTL_ENABLE: [u32; 2] = [0b01; 0];
+    const HW_AUDIO_RX_CTL_RESET: [u32; 2]  = [0b10; 1];
+    
     // set up the base pointers
     let audio_base = (HW_AUDIO_BASE as *mut u32) as *mut Volatile<u32>;
     let audio_mem = (HW_AUDIO_MEM as *mut u32) as *mut Volatile<u32>;
 
     // read RX_CTL
     let rx_ctl_value = (*audio_base.add(HW_AUDIO_RX_CTL)).r();
-    let enable: bool = ((*audio_base.add(HW_AUDIO_RX_CTL)).r() & HW_AUDIO_RX_CTL_ENABLE_MASK) != 0;
+    let enable: bool = (*audio_base.add(HW_AUDIO_RX_CTL)).rm(HW_AUDIO_RX_CTL_ENABLE) != 0; // read based on mask
+    let reset: bool = (*audio_base.add(HW_AUDIO_RX_CTL)).rm(HW_AUDIO_RX_CTL_RESET) != 0;
 
-    // these three proposals all do the same thing: it overwrites the *entire* register with RESET as 0, and the rest as 0 (effectively clears all other bits)
-    (*audio_base.add(HW_AUDIO_RX_CTL)).ow(HW_AUDIO_RX_CTL_RESET);
-    (*audio_base.add(HW_AUDIO_RX_CTL)).ow(0, HW_AUDIO_RX_CTL_RESET_MASK, HW_AUDIO_RX_CTL_RESET_OFFSET);
-    (*audio_base.add(HW_AUDIO_RX_CTL)).ow(False, HW_AUDIO_RX_CTL_RESET_MASK);
+    (*audio_base.add(HW_AUDIO_RX_CTL)).ow(HW_AUDIO_RX_CTL_RESET); // sets the RESET bit, and also implicitly clears ENABLE
+    (*audio_base.add(HW_AUDIO_RX_CTL)).ow(0, HW_AUDIO_RX_CTL_RESET_MASK); // dynamic dispatch is possible in Rust, yes?
 
     // these two proposals manipulates two bits
     (*audio_base.add(HW_AUDIO_RX_CTL))
-       .rw(False, HW_AUDIO_RX_CTL_RESET_MASK, HW_AUDIO_RX_CTL_RESET_OFFSET)
-       .rw(True, HW_AUDIO_RX_CTL_ENABLE_MASK, HW_AUDIO_RX_CTL_ENABLE_OFFSET);
+       .rw(0, HW_AUDIO_RX_CTL_RESET)
+       .rw(1, HW_AUDIO_RX_CTL_ENABLE);
 
     // actually same as above. The "False" can be dropped with no harm.
     (*audio_base.add(HW_AUDIO_RX_CTL))
-       .rw(True, HW_AUDIO_RX_CTL_ENABLE_MASK, HW_AUDIO_RX_CTL_ENABLE_OFFSET);
+       .rw(1, HW_AUDIO_RX_CTL_ENABLE);
 
     // write and read to the audio memory window
     (*audio_mem).write( audio_sample );
@@ -110,15 +116,21 @@ csr_register,uart_rxtx,0xf0004000,1,rw
 ```
 
 ```rust
+    const HW_UART_BASE: u32 = 0xf004_0000;
+    const HW_UART_RXTX: u32 = 0x0;
+    const HW_UART_RXTX_RXTX: [u32; 2] = [0b1111_1111, 0];
+    
     // example of the simplest type of register accessor
     let uart_base = (HW_UART_BASE as *mut u32) as *mut Volatile<u32>;
 
     let rx_char: u8 = (*uart_base.add(HW_UART_RXTX)).r() as u8;
 
-    (*uart_base.add(HW_UART_RXTX)).ow(tx_char, HW_UART_RXTX_MASK, HW_UART_RXTX_OFFSET);
+    // these are identical in this case because the register is simple
+    (*uart_base.add(HW_UART_RXTX)).ow(tx_char, HW_UART_RXTX_RXTX);
+    (*uart_base.add(HW_UART_RXTX)).ow(tx_char); 
 
     (*uart_base.add(HW_UART_RXTX))
-       .rw(tx_char, HW_UART_RXTX_MASK, HW_UART_RXTX_OFFSET)
+       .rw(tx_char, HW_UART_RXTX_RXTX); // this will read the register and throw away contents before replacing it
 ```
 
 ## A difficult, compound register example
@@ -208,21 +220,29 @@ memory_region,audio,0xe0000000,4,io
 ```
 
 ```rust
+    const HW_AUDIO_BASE: u32 = 0xf001_6000;
+    const HW_AUDIO_MEM: u32 = 0xe000_0000;
+    const HW_AUDIO_RX_STAT: u32 = 0x10;
+    const HW_AUDIO_RX_STAT_EMPTY: [u32; 2] = [0b1000, 3];
+    const HW_AUDIO_RX_STAT_RDCOUNT: [u32; 2]  = [0b11_1111_1110_0000_0000_0000, 13];
+    
     // set up the base pointers
     let audio_base = (HW_AUDIO_BASE as *mut u32) as *mut Volatile<u32>;
     let audio_mem = (HW_AUDIO_MEM as *mut u32) as *mut Volatile<u32>;
 
-    // read RX_CTL
-    let rx_stat = (*audio_base.add(HW_AUDIO_RX_STAT)).r();
-    let overflow: bool = ((*audio_base.add(HW_AUDIO_RX_STAT)).r() & HW_AUDIO_RX_STAT_OVERFLOW_MASK) != 0;
+    // read RX_STAT
+    let rx_stat = (*audio_base.add(HW_AUDIO_RX_STAT)).r(); // full 32 bit value
+    let empty: bool = (*audio_base.add(HW_AUDIO_RX_STAT)).rm(HW_AUDIO_RX_STAT_EMPTY) != 0;
+    // this will shift rdcount automatically
+    let rdcount: usize = (*audio_base.add(HW_AUDIO_RX_STAT)).rm(HW_AUDIO_RX_STAT_RDCOUNT);
 
     // this overwrites the *entire* register with just WRCOUNT, and everything else as 0
-    (*audio_base.add(HW_AUDIO_RX_STAT)).ow(value, HW_AUDIO_RX_STAT_WRCOUNT_MASK, HW_AUDIO_RX_STAT_WRCOUNT_OFFSET);
+    (*audio_base.add(HW_AUDIO_RX_STAT)).ow(value, HW_AUDIO_RX_STAT_RDCOUNT);
 
-    // 
+    // this will read the existing value and just update these two fields
     (*audio_base.add(HW_AUDIO_RX_STAT))
-       .rw(value1, HW_AUDIO_RX_STAT_WRCOUNT_MASK, HW_AUDIO_RX_STAT_WRCOUNT_OFFSET)
-       .rw(value2, HW_AUDIO_RX_STAT_RDCOUNT_MASK, HW_AUDIO_RX_STAT_RDCOUNT_OFFSET);
+       .rw(value1, HW_AUDIO_RX_STAT_EMPTY)
+       .rw(value2, HW_AUDIO_RX_STAT_RDCOUNT);
 
     // write and read to the audio memory window
     (*audio_mem).write( audio_sample );
