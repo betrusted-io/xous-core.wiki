@@ -10,12 +10,12 @@
 
 To help things out, the following constants are generated:
 
-* {PERIPHERAL}_BASE -- CSR-space physical base address of peripheral
-* {PERIPHERAL}_CSR_LEN -- length of CSR window 
-* {PERIPHERAL}_MEM -- wishbone memory region associated with it
-* {PERIPHERAL}_MEM_LEN -- length of wishbone window
-* {PERIPHERAL}_{REGISTER} -- offset of register in peripheral block
-* {PERIPHERAL}_{REGISTER}_{FIELD} -- sub-field of register, has format [u32; 2] = [mask, offset]
+* `{PERIPHERAL}_BASE` -- CSR-space physical base address of peripheral
+* `{PERIPHERAL}_CSR_LEN` -- length of CSR window 
+* `{PERIPHERAL}_MEM` -- wishbone memory region associated with it
+* `{PERIPHERAL}_MEM_LEN` -- length of wishbone window
+* `{PERIPHERAL}_{REGISTER}` -- offset of register in peripheral block
+* `{PERIPHERAL}_{REGISTER}_{FIELD}` -- sub-field of register, has format [u32; 2] = [mask, offset]
 
 For the register field, it's specified as a length-2 array, which is the `mask` bitmask
 (located at the actual position in the register, such that just AND-ing it will
