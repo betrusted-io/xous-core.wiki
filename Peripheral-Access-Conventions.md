@@ -6,6 +6,32 @@
 * Rely on Rust optimizer to turn otherwise complicated ops into the desired shift-and-masks
 * Split into "base/offset", so the crate can be used for e.g. virtual memory mapped peripherals
 
+## Basic strategy
+
+To help things out, the following constants are generated:
+
+* {PERIPHERAL}_BASE -- CSR-space physical base address of peripheral
+* {PERIPHERAL}_CSR_LEN -- length of CSR window 
+* {PERIPHERAL}_MEM -- wishbone memory region associated with it
+* {PERIPHERAL}_MEM_LEN -- length of wishbone window
+* {PERIPHERAL}_{REGISTER} -- offset of register in peripheral block
+* {PERIPHERAL}_{REGISTER}_{FIELD} -- sub-field of register, has format [u32; 2] = [mask, offset]
+
+For the register field, it's specified as a length-2 array, which is the `mask` bitmask
+(located at the actual position in the register, such that just AND-ing it will
+mask out everything else but return a potentially shifted result), and `offset`
+which is how much to shift the masked result, to return a value that is the field
+but aligned to an unshifted position.
+
+To access fields, extend the "pointer" class (is that possible? maybe
+by copying it or wrapping it) with the following methods:
+
+* .r() -- simply returns the 32-bit value at the pointer
+* .rm(mask) -- read with mask. Returns the bits at the specified mask position, shifted to the right
+* .rw(value, mask) -- read then write with mask. Reads register then modifies bits at masked location. Returns itself.
+* .ow(value, mask) -- overwrite. Don't read, just set all other bits to zero, except the value located in mask area.
+* .ow(value) -- overwrite. Just jam `value` into the register, don't do anything fancy
+
 # Worked Exmaples
 
 ## A modestly simple register example
@@ -58,7 +84,8 @@ proposed Rust-syntax accessors to be generated from a combination of the above t
     // this goes in betrusted_pac.rs
     const HW_AUDIO_BASE: u32 = 0xf001_6000;
     const HW_AUDIO_MEM: u32 = 0xe000_0000;
-    const HW_AUDIO_LEN: u32 = 0x1000; // minimum 1x 4k-page
+    const HW_AUDIO_CSR_LEN: u32 = 0x10; // do we need to round this up to a page? e.g. 0x1000
+    const HW_AUDIO_MEM_LEN: u32 = 0x1;  // it's useful to know the actual length that's mapped if it's smaller than a page...
     const HW_AUDIO_RX_CTL: u32 = 0xc;
     const HW_AUDIO_RX_CTL_ENABLE: [u32; 2] = [0b01; 0];
     const HW_AUDIO_RX_CTL_RESET: [u32; 2]  = [0b10; 1];
@@ -92,7 +119,7 @@ proposed Rust-syntax accessors to be generated from a combination of the above t
     let audio_base_vmem = xous::syscall::map_memory(
         xous::MemoryAddress::new(HW_AUDIO_BASE),
         None,
-        HW_AUDIO_LEN,
+        HW_AUDIO_CSR_LEN, // do we need to round this up to a page?
         xous::MemoryFlags::R | xous::MemoryFlags::W,
     )
     .expect("couldn't map audio port");
