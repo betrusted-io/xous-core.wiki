@@ -1,3 +1,11 @@
+# Rationale/Requirements
+
+* Make it clear what's going on
+* Make it easy to inspect constants for correctness
+* Base off of "Volatile" crate syntax
+* Rely on Rust optimizer to turn otherwise complicated ops into the desired shift-and-masks
+* Split into "base/offset", so the crate can be used for e.g. virtual memory mapped peripherals
+
 # Worked Exmaples
 
 ## A modestly simple register example
@@ -50,11 +58,12 @@ proposed Rust-syntax accessors to be generated from a combination of the above t
     // this goes in betrusted_pac.rs
     const HW_AUDIO_BASE: u32 = 0xf001_6000;
     const HW_AUDIO_MEM: u32 = 0xe000_0000;
+    const HW_AUDIO_LEN: u32 = 0x1000; // minimum 1x 4k-page
     const HW_AUDIO_RX_CTL: u32 = 0xc;
     const HW_AUDIO_RX_CTL_ENABLE: [u32; 2] = [0b01; 0];
     const HW_AUDIO_RX_CTL_RESET: [u32; 2]  = [0b10; 1];
     
-    // set up the base pointers
+    // set up the base pointers (note "unsafe" blocks omitted for clarity)
     let audio_base = (HW_AUDIO_BASE as *mut u32) as *mut Volatile<u32>;
     let audio_mem = (HW_AUDIO_MEM as *mut u32) as *mut Volatile<u32>;
 
@@ -78,6 +87,19 @@ proposed Rust-syntax accessors to be generated from a combination of the above t
     // write and read to the audio memory window
     (*audio_mem).write( audio_sample );
     let mic_data: u16 = (*audio_mem).read() as u16;
+
+    // map to virtual memory
+    let audio_base_vmem = xous::syscall::map_memory(
+        xous::MemoryAddress::new(HW_AUDIO_BASE),
+        None,
+        HW_AUDIO_LEN,
+        xous::MemoryFlags::R | xous::MemoryFlags::W,
+    )
+    .expect("couldn't map audio port");
+
+     // example of using vmem to access using the same constants/crate
+     let abase = (audio_base_vmem.as_ptr() as *mut u32) as *mut Voltaile<u32>;
+     (*abase.add(HW_AUDIO_RX_CTL)).rw(1, HW_AUDIO_RX_CTL_ENABLE);
  
      // not addressed: interrupts??
 ```
