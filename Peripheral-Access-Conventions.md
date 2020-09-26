@@ -1,0 +1,1 @@
+Notes on peripheral access conventions.
