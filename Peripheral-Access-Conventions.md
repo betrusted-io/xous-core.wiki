@@ -46,9 +46,9 @@ csr_register,audio_rx_ctl,0xf001600c,1,rw
 
     (*audio_base.add(HW_AUDIO_RX_CTL)).ow(HW_AUDIO_RX_CTL_RESET);
     (*audio_base.add(HW_AUDIO_RX_CTL)).ow(1, HW_AUDIO_RX_CTL_RESET_MASK, HW_AUDIO_RX_CTL_RESET_OFFSET);
-    (*pbase.add(reg_offset)).ow(False, HW_AUDIO_RX_CTL_RESET_MASK);
+    (*audio_base.add(HW_AUDIO_RX_CTL)).ow(False, HW_AUDIO_RX_CTL_RESET_MASK);
 
-    (*pbase.add(reg_offset))
+    (*audio_base.add(HW_AUDIO_RX_CTL))
        .rw(False, HW_AUDIO_RX_CTL_RESET_MASK, HW_AUDIO_RX_CTL_RESET_OFFSET)
        .rw(True, HW_AUDIO_RX_CTL_ENABLE_MASK, HW_AUDIO_RX_CTL_ENABLE_OFFSET);
 ```
