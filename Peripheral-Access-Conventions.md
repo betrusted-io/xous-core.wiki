@@ -86,7 +86,7 @@ proposed Rust-syntax accessors to be generated from a combination of the above t
     const HW_AUDIO_MEM: u32 = 0xe000_0000;
     const HW_AUDIO_CSR_LEN: u32 = 0x10; // do we need to round this up to a page? e.g. 0x1000
     const HW_AUDIO_MEM_LEN: u32 = 0x1;  // it's useful to know the actual length that's mapped if it's smaller than a page...
-    const HW_AUDIO_RX_CTL: u32 = 0xc;
+    const HW_AUDIO_RX_CTL: u32 = 0x3; // 0xc/4
     const HW_AUDIO_RX_CTL_ENABLE: [u32; 2] = [0b01; 0];
     const HW_AUDIO_RX_CTL_RESET: [u32; 2]  = [0b10; 1];
     
@@ -271,7 +271,7 @@ memory_region,audio,0xe0000000,4,io
 ```rust
     const HW_AUDIO_BASE: u32 = 0xf001_6000;
     const HW_AUDIO_MEM: u32 = 0xe000_0000;
-    const HW_AUDIO_RX_STAT: u32 = 0x10;
+    const HW_AUDIO_RX_STAT: u32 = 0x4; // 0x10/4
     const HW_AUDIO_RX_STAT_EMPTY: [u32; 2] = [0b1000, 3];
     const HW_AUDIO_RX_STAT_RDCOUNT: [u32; 2]  = [0b11_1111_1110_0000_0000_0000, 13];
     
