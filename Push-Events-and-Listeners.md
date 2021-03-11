@@ -3,7 +3,7 @@ A typical `xous` server is built with the following pattern:
 1. Register your server name with the Xous name server
 2. A main loop that starts with listening for messages, either using `xous::try_receive_message()` or `xous::receive_message()`
 
-`try_receive_message()` doesn't block; this is useful for main loops that have some periodic tasks of its own that must run; you may call `xous::yield_slice()` at the end of the loop to yield your time slice back to the scheduler if you want to be friendly (but if you aren't you get preempted anyways). `receive_message()` blocks until a message comes in, freeing up time slices for other servers to run; so if you have no periodic tasks, this is preferred.
+`try_receive_message()` doesn't block; this is useful for main loops that have some periodic tasks of its own that must run; you may call `xous::yield_slice()` at the end of the loop to yield your time slice back to the scheduler if you want to be friendly (but if you aren't you get preempted anyways). `receive_message()` blocks until a message comes in, freeing up time slices for other servers to run; so if you have no periodic tasks, this is preferred. Alternately, you can start a single thread that sends periodic wakeup messages, blocking in between sends. This blocking timer-thread + blocking event thread Has structural benefits in terms of making the scheduling run more efficiently.
 
 Incoming messages can be blocking, in that they require an immediate response otherwise the requestor is blocked, or they can be non-blocking; but in the case of an non-blocking message, there is no associated response path.
 
