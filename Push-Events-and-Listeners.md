@@ -1,3 +1,5 @@
+This document is deprecated. Please see the corresponding [Xous Book](https://betrusted.io/xous-book/ch07-02-caller-idioms.html) chapters.
+
 A typical `xous` server is built with the following pattern:
 
 1. Register your server name with the Xous name server
