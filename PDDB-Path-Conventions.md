@@ -36,5 +36,5 @@ Corner cases:
 
 Any reference to "default basis" depends on whether the operation is a "read" or a "write":
 
-    * "Read" operations come from a union, with the most-recently-added basis taking precedence
-    * "Write" operations including key creation go to the most-recently-added basis
+* "Read" operations come from a union, with the most-recently-added basis taking precedence
+* "Write" operations including key creation go to the most-recently-added basis
