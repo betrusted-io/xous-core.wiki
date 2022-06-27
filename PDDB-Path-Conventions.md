@@ -24,6 +24,10 @@ Examples:
 
 Corner cases:
 
+* `: :` -- A basis named " ". Legal, but questionable
+* ` ` -- A dict named " " in the default basis. Legal, but questionable.
+* `: ` -- Also a dict named " " in the default basis.
+* ` : ` -- A key named " " in a dict called " ". Legal.
 * `baz:` -- A dict named "baz" in the default basis with an extra ":" following. Legal.
 * `baz:foo:` -- A key named "foo:" in a dict named "baz" in the default basis. Illegal.
 * `::` -- An empty key in an empty dict in the default basis. Illegal.
