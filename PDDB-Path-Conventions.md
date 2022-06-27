@@ -10,27 +10,30 @@ A canonical path looks like:
     [:BASIS:]DICT1.DICT2.DICT3[:KEY]
 
 Examples:
-    * :foo -- A key named "foo" in the default basis in the "" dict. Possibly illegal.
-    * :bar: -- A basis named "bar"
-    * baz -- A dict named "baz" in the default basis
-    * lorem.ipsum -- A dict named "lorem.ipsum", which may be considered a path, in the default ba
-    * :bar:lorem.ipsum -- A dict named "lorem.ipsum" in the basis "bar"
-    * lorem.ipsum:foo -- A key named "foo" in the dict "lorem.ipsum" in the default basis
-    * :bar:lorem.ipsum:foo -- a fully-qualified path 
-    * : -- The root, which lists every basis. Files cannot be created here. "Directories" can be
+
+* :foo -- A key named "foo" in the default basis in the "" dict. Possibly illegal.
+* :bar: -- A basis named "bar"
+* baz -- A dict named "baz" in the default basis
+* lorem.ipsum -- A dict named "lorem.ipsum", which may be considered a path, in the default ba
+* :bar:lorem.ipsum -- A dict named "lorem.ipsum" in the basis "bar"
+* lorem.ipsum:foo -- A key named "foo" in the dict "lorem.ipsum" in the default basis
+* :bar:lorem.ipsum:foo -- a fully-qualified path 
+* : -- The root, which lists every basis. Files cannot be created here. "Directories" can be
             created and destroyed, which corresponds to creating and destroying bases.
-    *  -- The empty string lists all dicts in the default basis
+*  -- The empty string lists all dicts in the default basis
 
 Corner cases:
-    * baz: -- A dict named "baz" in the default basis with an extra ":" following. Legal.
-    * baz:foo: -- A key named "foo:" in a dict named "baz" in the default basis. Illegal.
-    * :: -- An empty key in an empty dict in the default basis. Illegal.
-    * ::: -- An key named ":" in an empty dict in the default basis. Illegal.
-    * :::: -- An key named "::" in an empty dict in the default basis. Illegal.
-    * ::foo -- A key "foo" in an empty dict in the default basis. Illegal.
-    * :lorem.ipsum:foo:baz -- A key called "foo:baz: in the dict "lorem.ipsum". Illegal, 
-    * :bar:lorem.ipsum:foo:baz -- A key called "foo:baz" in the dict "lorem.ipsum" in
+
+* baz: -- A dict named "baz" in the default basis with an extra ":" following. Legal.
+* baz:foo: -- A key named "foo:" in a dict named "baz" in the default basis. Illegal.
+* :: -- An empty key in an empty dict in the default basis. Illegal.
+* ::: -- An key named ":" in an empty dict in the default basis. Illegal.
+* :::: -- An key named "::" in an empty dict in the default basis. Illegal.
+* ::foo -- A key "foo" in an empty dict in the default basis. Illegal.
+* :lorem.ipsum:foo:baz -- A key called "foo:baz: in the dict "lorem.ipsum". Illegal, 
+* :bar:lorem.ipsum:foo:baz -- A key called "foo:baz" in the dict "lorem.ipsum" in
             the basis "bar". Illegal.
+
 Any reference to "default basis" depends on whether the operation is a "read" or a "write":
 
     * "Read" operations come from a union, with the most-recently-added basis taking precedence
