@@ -20,7 +20,7 @@ Examples:
 * `:bar:lorem.ipsum:foo` -- a fully-qualified path 
 * `:` -- The root, which lists every basis. Files cannot be created here. "Directories" can be
             created and destroyed, which corresponds to creating and destroying bases.
-* `` -- The empty string lists all dicts in the default basis
+*  -- The empty string lists all dicts in the default basis
 
 Corner cases:
 
