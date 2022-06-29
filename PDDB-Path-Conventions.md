@@ -29,7 +29,7 @@ A canonical path looks like:
 * `: ` -- Also a dict named " " in the default basis.
 * ` : ` -- A key named " " in a dict called " ". Legal.
 * `baz:` -- A dict named "baz" in the default basis with an extra ":" following. Legal.
-* `baz:foo:` -- Identical to "baz:foo", may be either a dict "baz:foo" or a key "foo" in the dict "baz"
+* `baz:foo:` -- Currently illegal, but may become equal to `baz:foo` in the future.
 * `:::` -- An key named ":" in an empty dict in the default basis. Illegal.
 * `::::` -- An key named "::" in an empty dict in the default basis. Illegal.
 * `::foo` -- A key "foo" in the default basis.
