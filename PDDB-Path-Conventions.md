@@ -19,8 +19,8 @@ A canonical path looks like:
 * `:.System:wlan.networks:recent` -- a fully-qualified path, describing a key "recent" in the dict "wlan.networks" in the basis ".System". Also describes a dict "wlan.networks:recent" in the basis ".System" when
 * `:` -- The root, which lists every basis. Files cannot be created here. "Directories" can be
             created and destroyed, which corresponds to creating and destroying bases.
-* `::` -- An empty basis is a synonym for all bases, so this corresponds to listing all dicts in the root.
-*  -- An empty string is a synonym for "::"
+* `::` -- An empty basis is a synonym for all bases, so this corresponds to listing all dicts in the root of the default basis.
+*  -- An empty string corresponds to listing all dicts in root the union basis.
 
 ## Corner cases
 
