@@ -32,7 +32,7 @@ by copying it or wrapping it) with the following methods:
 * .ow(value, mask) -- overwrite. Don't read, just set all other bits to zero, except the value located in mask area.
 * .ow(value) -- overwrite. Just jam `value` into the register, don't do anything fancy
 
-# Worked Exmaples
+# Worked Examples
 
 ## A modestly simple register example
 <img src="https://raw.githubusercontent.com/wiki/betrusted-io/xous-core/images/reg_simple.png" alt="Simple Register Example" width="500"/>
